@@ -146,4 +146,6 @@ replace state_wtd_real_mdcr = state_year_real_mdcr / state_year_dschrgs ///
 compress
 save cms_drg470_analysis_ready, replace
 
+tabstat Tot_Dschrgs real_tot_submtd_chrg, by(year) statistics(sum) nototal format(%15.2f)
+
 log close
