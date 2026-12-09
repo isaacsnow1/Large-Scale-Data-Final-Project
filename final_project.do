@@ -2,10 +2,20 @@ capture log close
 log using finalproject.log, replace
 
 
-cd "/Users/isaacsnow/STATA - Large-Scale Data"
+capture log close
+clear
+
+* Verify working directory is the repository root
+capture confirm file "data/CPIAUCNS.csv"
+if _rc != 0 {
+    display as error "ERROR: Open this .do file directly from the project folder, or use File -> Change Working Directory to select the repo root."
+    exit 601
+}
+
+log using "data/01_data_assembly.log", replace
 
 *Load in cpi data & clean, make all dollar amounts into 2023*
-import delimited "CPIAUCNS.csv", clear
+import delimited "data/CPIAUCNS.csv", clear
 
 gen year_str = substr(observation_date, 1, 4)
 destring year_str, gen(year)
@@ -19,7 +29,7 @@ compress
 save cpi_2013_2023, replace
 
 *Import states to region data and clean*
-import delimited "states_by_region.csv", stringcols(2) clear
+import delimited "data/states_by_region.csv", stringcols(2) clear
 
 rename state_abbr state_abbr_clean
 replace state_abbr_clean = strtrim(state_abbr_clean)
@@ -39,7 +49,7 @@ compress
 save states_region_clean, replace
 
 *Load in population estimates and clean*
-import delimited "population estimates by state and year - Long Form.csv", ///
+import delimited "data/population estimates by state and year - Long Form.csv", ///
     stringcols(1 3) clear
 
 rename state state_abbr_clean
@@ -61,7 +71,7 @@ save pop_state_year_clean, replace
 
 *Load in medicare data & use a for loop to clean and append the years on each other*
 forvalues y = 2013/2023 {
-    import delimited "Medicare_IP_Hospitals_by_Provider_and_Service_`y'.csv", ///
+    import delimited "data/Medicare_IP_Hospitals_by_Provider_and_Service_`y'.csv", ///
         case(preserve) stringcols(1 2 3) clear
 
     gen year = `y'
