@@ -1,16 +1,10 @@
-********************************************************************************
-* Data Assembly Using MSPH P8508 Style (No Scalars)
-********************************************************************************
-
 capture log close
 log using finalproject.log, replace
 
 
 cd "/Users/isaacsnow/STATA - Large-Scale Data"
 
-*-------------------------------------------------------------------------------
-* 1. Prepare CPI-U dataset (2013-2023) and rebase to 2023 dollars (304.702)
-*-------------------------------------------------------------------------------
+*Load in cpi data & clean, make all dollar amounts into 2023*
 import delimited "CPIAUCNS.csv", clear
 
 gen year_str = substr(observation_date, 1, 4)
@@ -24,9 +18,7 @@ tab year cpiaucns, m
 compress
 save cpi_2013_2023, replace
 
-*-------------------------------------------------------------------------------
-* 2. Prepare State-to-Region lookup dataset
-*-------------------------------------------------------------------------------
+*Import states to region data and clean*
 import delimited "states_by_region.csv", stringcols(2) clear
 
 rename state_abbr state_abbr_clean
@@ -46,9 +38,7 @@ tab state_abbr_clean region_num, m
 compress
 save states_region_clean, replace
 
-*-------------------------------------------------------------------------------
-* 3. Prepare State-by-Year Population dataset
-*-------------------------------------------------------------------------------
+*Load in population estimates and clean*
 import delimited "population estimates by state and year - Long Form.csv", ///
     stringcols(1 3) clear
 
@@ -69,9 +59,7 @@ keep state_abbr_clean year pop_num
 compress
 save pop_state_year_clean, replace
 
-*-------------------------------------------------------------------------------
-* 4. Append 2013-2023 CMS Medicare Inpatient files (DRG 470)
-*-------------------------------------------------------------------------------
+*Load in medicare data & use a for loop to clean and append the years on each other*
 forvalues y = 2013/2023 {
     import delimited "Medicare_IP_Hospitals_by_Provider_and_Service_`y'.csv", ///
         case(preserve) stringcols(1 2 3) clear
@@ -100,9 +88,7 @@ tab year, m
 compress
 save cms_drg470_13_23_appended, replace
 
-*-------------------------------------------------------------------------------
-* 5. Merge CPI-U, Region, and Population onto the Medicare dataset
-*-------------------------------------------------------------------------------
+*Merge everything together*
 use cms_drg470_13_23_appended, clear
 
 merge m:1 year using cpi_2013_2023
@@ -119,9 +105,7 @@ tab state_abbr_clean if _merge != 3, m
 tab year if _merge != 3, m
 drop _merge
 
-*-------------------------------------------------------------------------------
-* 6. Create inflation-adjusted variables and discharge rates
-*-------------------------------------------------------------------------------
+*Create the inflation-adjusted variables*
 gen real_mdcr_pmt = .
 replace real_mdcr_pmt = Avg_Mdcr_Pymt_Amt * cpi_mult_2023 ///
     if Avg_Mdcr_Pymt_Amt != . & cpi_mult_2023 != .
