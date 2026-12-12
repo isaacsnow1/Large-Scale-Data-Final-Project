@@ -159,5 +159,26 @@ tabstat real_avg_submtd_chrg real_avg_mdcr_pmt [aweight=Tot_Dschrgs], by(year) s
 tabstat real_avg_submtd_chrg real_avg_mdcr_pmt, by(year) stat(sd) format(%18.2fc)
 
 
+*Recreating the main regression -- "linear mixed-effects model with state-level random intercepts and discharge volume as analytic weights"
+*"Model included fixed effects for year, region, and year-by-region interactions, thereby estimating both the overall annual rate of change and difference in slopes between regions*
+*Outcome = Discharge-weighted annual changes in Medicare payment per discharge*
+
+mixed real_avg_mdcr_pmt c.year i.region_num c.year#i.region_num [pw=Tot_Dschrgs] || state_name:
+*This did 300 iterations before I stopped it*
+
+*Centering year at 2013 to see if that speeds it up*
+gen year_c = year - 2013
+mixed real_avg_mdcr_pmt c.year_c i.region_num c.year_c#i.region_num [pw=Tot_Dschrgs] || state_name:
+*Didn't work*
+
+*trying to collapse this down to just one row per state-year*
+save cms_drg470_analysis_ready_beforecollapse, replace
+use cms_drg470_analysis_ready_beforecollapse, clear
+collapse (sum) dschrgs=Tot_Dschrgs real_tot_pmt=real_tot_mdcr_pmt, by(state_abbr_clean year region_num)
+gen pmt_avg = real_tot_pmt / dschrgs
+save cms_drg470_analysis_collapsed
+
+mixed pmt_avg c.year i.region_num c.year#i.region_num [pw=dschrgs] || state_abbr_clean:
+*Still some things to fix here, but it's getting there*
 
 log close
