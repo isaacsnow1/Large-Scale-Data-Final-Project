@@ -49,8 +49,7 @@ compress
 save states_region_clean, replace
 
 *Load in population estimates and clean*
-import delimited "data/population estimates by state and year - Long Form.csv", ///
-    stringcols(1 3) clear
+import delimited "data/population estimates by state and year - Long Form.csv", stringcols(1 3) clear
 
 rename state state_abbr_clean
 replace state_abbr_clean = strtrim(state_abbr_clean)
@@ -71,8 +70,7 @@ save pop_state_year_clean, replace
 
 *Load in medicare data & use a for loop to clean and append the years on each other*
 forvalues y = 2013/2023 {
-    import delimited "data/Medicare_IP_Hospitals_by_Provider_and_Service_`y'.csv", ///
-        case(preserve) stringcols(1 2 3) clear
+    import delimited "data/Medicare_IP_Hospitals_by_Provider_and_Service_`y'.csv", case(preserve) stringcols(1 2 3) clear
 
     gen year = `y'
 
@@ -82,8 +80,7 @@ forvalues y = 2013/2023 {
     rename Rndrng_Prvdr_State_Abrvtn state_abbr_clean
     replace state_abbr_clean = strtrim(state_abbr_clean)
 
-    destring Tot_Dschrgs Avg_Submtd_Cvrd_Chrg Avg_Tot_Pymt_Amt Avg_Mdcr_Pymt_Amt, ///
-        replace force
+    destring Tot_Dschrgs Avg_Submtd_Cvrd_Chrg Avg_Tot_Pymt_Amt Avg_Mdcr_Pymt_Amt, replace force
 
     compress
     save cms_drg470_`y', replace
@@ -117,35 +114,36 @@ drop _merge
 
 *Create the inflation-adjusted variables*
 gen real_mdcr_pmt = .
-replace real_mdcr_pmt = Avg_Mdcr_Pymt_Amt * cpi_mult_2023 ///
-    if Avg_Mdcr_Pymt_Amt != . & cpi_mult_2023 != .
+replace real_mdcr_pmt = Avg_Mdcr_Pymt_Amt * cpi_mult_2023 if Avg_Mdcr_Pymt_Amt != . & cpi_mult_2023 != .
 
 gen real_submtd_chrg = .
-replace real_submtd_chrg = Avg_Submtd_Cvrd_Chrg * cpi_mult_2023 ///
-    if Avg_Submtd_Cvrd_Chrg != . & cpi_mult_2023 != .
+replace real_submtd_chrg = Avg_Submtd_Cvrd_Chrg * cpi_mult_2023 if Avg_Submtd_Cvrd_Chrg != . & cpi_mult_2023 != .
 
 gen real_tot_mdcr_pmt = .
-replace real_tot_mdcr_pmt = real_mdcr_pmt * Tot_Dschrgs ///
-    if real_mdcr_pmt != . & Tot_Dschrgs != .
+replace real_tot_mdcr_pmt = real_mdcr_pmt * Tot_Dschrgs if real_mdcr_pmt != . & Tot_Dschrgs != .
 
 gen real_tot_submtd_chrg = .
-replace real_tot_submtd_chrg = real_submtd_chrg * Tot_Dschrgs ///
-    if real_submtd_chrg != . & Tot_Dschrgs != .
+replace real_tot_submtd_chrg = real_submtd_chrg * Tot_Dschrgs if real_submtd_chrg != . & Tot_Dschrgs != .
 
 egen state_year_dschrgs = total(Tot_Dschrgs), by(state_abbr_clean year)
 
 gen dschrg_rate_100k = .
-replace dschrg_rate_100k = (state_year_dschrgs / pop_num) * 100000 ///
-    if state_year_dschrgs != . & pop_num != . & pop_num > 0
+replace dschrg_rate_100k = (state_year_dschrgs / pop_num) * 100000 if state_year_dschrgs != . & pop_num != . & pop_num > 0
 
 egen state_year_real_mdcr = total(real_tot_mdcr_pmt), by(state_abbr_clean year)
 gen state_wtd_real_mdcr = .
-replace state_wtd_real_mdcr = state_year_real_mdcr / state_year_dschrgs ///
-    if state_year_real_mdcr != . & state_year_dschrgs != . & state_year_dschrgs > 0
+replace state_wtd_real_mdcr = state_year_real_mdcr / state_year_dschrgs if state_year_real_mdcr != . & state_year_dschrgs != . & state_year_dschrgs > 0
 
 compress
 save cms_drg470_analysis_ready, replace
 
-tabstat Tot_Dschrgs real_tot_submtd_chrg, by(year) statistics(sum) nototal format(%15.2f)
+label var Tot_Dschrgs "Total Surgeries"
+label var real_tot_submtd_chrg "Total Charges"
+
+
+tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt, by(year) statistics(sum) nototal format(%15.2f)
+
+* Example: specific years and statistics for DRG 470
+tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt real_submtd_chrg real_mdcr_pmt, by(year) stat(sum mean sd) format(%15.2fc)
 
 log close
