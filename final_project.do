@@ -140,12 +140,24 @@ save cms_drg470_analysis_ready, replace
 label var Tot_Dschrgs "Total Surgeries"
 label var real_tot_submtd_chrg "Total Charges"
 label var real_tot_mdcr_pmt "Total Medicare Payments"
+label var real_avg_submtd_chrg "Average Change per procedure"
+label var real_avg_mdcr_pmt "Average Medicare reimbursement per procedure"
 
 
-
-tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt, by(year) statistics(sum) nototal format(%15.2f)
-
-* Example: specific years and statistics for DRG 470
+*Summary table 1*
 tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt real_avg_submtd_chrg real_avg_mdcr_pmt, by(year) stat(sum mean sd) format(%15.2fc)
+*This is pretty accurate - there are some slight differences, I wonder if they excluded some rows or something*
+
+*Re-read the data preparation section, realized they used a weighted mean with the total discharges*
+tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt, by(year) stat(sum) format(%18.2fc)
+tabstat real_avg_submtd_chrg real_avg_mdcr_pmt [aweight=Tot_Dschrgs], by(year) stat(mean) format(%18.2fc)
+
+*This uses weights for st deviations, but apparently they only used weights for the means so I'm commenting it out*
+*tabstat real_avg_submtd_chrg real_avg_mdcr_pmt [aweight=Tot_Dschrgs], by(year) stat(sd) format(%18.2fc)*
+
+*This plus the two tabstats under the "Re-read..." comment combine to come very close to table 1 in the paper*
+tabstat real_avg_submtd_chrg real_avg_mdcr_pmt, by(year) stat(sd) format(%18.2fc)
+
+
 
 log close
