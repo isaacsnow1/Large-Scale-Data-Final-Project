@@ -113,17 +113,17 @@ tab year if _merge != 3, m
 drop _merge
 
 *Create the inflation-adjusted variables*
-gen real_mdcr_pmt = .
-replace real_mdcr_pmt = Avg_Mdcr_Pymt_Amt * cpi_mult_2023 if Avg_Mdcr_Pymt_Amt != . & cpi_mult_2023 != .
+gen real_avg_mdcr_pmt = .
+replace real_avg_mdcr_pmt = Avg_Mdcr_Pymt_Amt * cpi_mult_2023 if Avg_Mdcr_Pymt_Amt != . & cpi_mult_2023 != .
 
-gen real_submtd_chrg = .
-replace real_submtd_chrg = Avg_Submtd_Cvrd_Chrg * cpi_mult_2023 if Avg_Submtd_Cvrd_Chrg != . & cpi_mult_2023 != .
+gen real_avg_submtd_chrg = .
+replace real_avg_submtd_chrg = Avg_Submtd_Cvrd_Chrg * cpi_mult_2023 if Avg_Submtd_Cvrd_Chrg != . & cpi_mult_2023 != .
 
 gen real_tot_mdcr_pmt = .
-replace real_tot_mdcr_pmt = real_mdcr_pmt * Tot_Dschrgs if real_mdcr_pmt != . & Tot_Dschrgs != .
+replace real_tot_mdcr_pmt = real_avg_mdcr_pmt * Tot_Dschrgs if real_avg_mdcr_pmt != . & Tot_Dschrgs != .
 
 gen real_tot_submtd_chrg = .
-replace real_tot_submtd_chrg = real_submtd_chrg * Tot_Dschrgs if real_submtd_chrg != . & Tot_Dschrgs != .
+replace real_tot_submtd_chrg = real_avg_submtd_chrg * Tot_Dschrgs if real_avg_submtd_chrg != . & Tot_Dschrgs != .
 
 egen state_year_dschrgs = total(Tot_Dschrgs), by(state_abbr_clean year)
 
@@ -139,11 +139,13 @@ save cms_drg470_analysis_ready, replace
 
 label var Tot_Dschrgs "Total Surgeries"
 label var real_tot_submtd_chrg "Total Charges"
+label var real_tot_mdcr_pmt "Total Medicare Payments"
+
 
 
 tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt, by(year) statistics(sum) nototal format(%15.2f)
 
 * Example: specific years and statistics for DRG 470
-tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt real_submtd_chrg real_mdcr_pmt, by(year) stat(sum mean sd) format(%15.2fc)
+tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt real_avg_submtd_chrg real_avg_mdcr_pmt, by(year) stat(sum mean sd) format(%15.2fc)
 
 log close
