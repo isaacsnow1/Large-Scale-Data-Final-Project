@@ -210,6 +210,13 @@ tab year post2020, m
 * Hospital fixed-effects ITS (discharge-weighted, state-clustered SEs)
 areg real_avg_mdcr_pmt year_c i.post2018 i.post2020 [aweight=Tot_Dschrgs], absorb(hosp_id) vce(cluster state_id)
 
+* plot the ITS
+margins, over(year)
+marginsplot, xline(2018 2020, lpattern(dash)) ///
+    ytitle("Predicted Real Medicare Payment (2023 $)") ///
+    xtitle("Year") ///
+    title("Within-Hospital DRG 470 Reimbursement ITS (2013–2023)")
+
 * Unweighted hospital fixed-effects ITS
 areg real_avg_mdcr_pmt year_c i.post2018 i.post2020, absorb(hosp_id) vce(cluster state_id)
 
