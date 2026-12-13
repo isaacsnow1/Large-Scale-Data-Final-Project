@@ -163,13 +163,14 @@ tabstat real_avg_submtd_chrg real_avg_mdcr_pmt, by(year) stat(sd) format(%18.2fc
 *"Model included fixed effects for year, region, and year-by-region interactions, thereby estimating both the overall annual rate of change and difference in slopes between regions*
 *Outcome = Discharge-weighted annual changes in Medicare payment per discharge*
 
-mixed real_avg_mdcr_pmt c.year i.region_num c.year#i.region_num [pw=Tot_Dschrgs] || state_name:
-*This did 300 iterations before I stopped it*
+*This did 300 iterations before I stopped it, commenting it out*
+*mixed real_avg_mdcr_pmt c.year i.region_num c.year#i.region_num [pw=Tot_Dschrgs] || state_name:*
+
 
 *Centering year at 2013 to see if that speeds it up*
-gen year_c = year - 2013
-mixed real_avg_mdcr_pmt c.year_c i.region_num c.year_c#i.region_num [pw=Tot_Dschrgs] || state_name:
-*Didn't work*
+*gen year_c = year - 2013*
+*mixed real_avg_mdcr_pmt c.year_c i.region_num c.year_c#i.region_num [pw=Tot_Dschrgs] || state_name:*
+*Didn't work, still taking forever*
 
 *trying to collapse this down to just one row per state-year*
 save cms_drg470_analysis_ready_beforecollapse, replace
@@ -178,8 +179,15 @@ collapse (sum) dschrgs=Tot_Dschrgs real_tot_pmt=real_tot_mdcr_pmt, by(state_abbr
 gen pmt_avg = real_tot_pmt / dschrgs
 save cms_drg470_analysis_collapsed, replace
 
+*Running again with the new dataset*
 mixed pmt_avg c.year i.region_num c.year#i.region_num [pw=dschrgs] || state_abbr_clean:
-*Still some things to fix here, but it's getting there*
+*This has a "convergence not achieved" warning, but the coefficients match*
+*Standard errors are wider because of STATAs robust standard errors*
+
+*This reproduces table 4 but with larger standard errors*
+*Run margins with dydx to calculate yearly change by region*
+margins region_num, dydx(year)
+
 
 * ==============================================================================
 * Extension Part 1: Hospital-Panel Interupted Time Series (shifts at 2018 and 2020)
