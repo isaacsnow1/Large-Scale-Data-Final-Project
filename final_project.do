@@ -49,6 +49,7 @@ compress
 save states_region_clean, replace
 
 *Load in population estimates and clean*
+*We don't actually need the population estimates if we're only replicating the parts of the paper that don't include this*
 import delimited "data/population estimates by state and year - Long Form.csv", stringcols(1 3) clear
 
 rename state state_abbr_clean
@@ -180,6 +181,7 @@ gen pmt_avg = real_tot_pmt / dschrgs
 save cms_drg470_analysis_collapsed, replace
 
 *Running again with the new dataset*
+use cms_drg470_analysis_collapsed
 mixed pmt_avg c.year i.region_num c.year#i.region_num [pw=dschrgs] || state_abbr_clean:
 *This has a "convergence not achieved" warning, but the coefficients match*
 *Standard errors are wider because of STATAs robust standard errors*
@@ -188,6 +190,18 @@ mixed pmt_avg c.year i.region_num c.year#i.region_num [pw=dschrgs] || state_abbr
 *Run margins with dydx to calculate yearly change by region*
 margins region_num, dydx(year)
 
+*Replicating figure 3*
+use cms_drg470_analysis_collapsed, clear
+
+*Need a regular regression to just get the observed trend*
+regress pmt_avg i.region_num##i.year [aw=dschrgs]
+margins year#region_num
+
+marginsplot, noci ///
+    xlabel(2013(1)2023) ylabel(12000(500)18000, format(%9.0fc)) ///
+    xtitle("Year") ytitle("Mean Medicare Reimbursement (2023 USD)") ///
+    title("Regional Medicare Reimbursement Trends (DRG 470)") ///
+    subtitle("Observed discharge-weighted means, 2013–2023")
 
 * ==============================================================================
 * Extension Part 1: Hospital-Panel Interupted Time Series (shifts at 2018 and 2020)
@@ -248,4 +262,6 @@ marginsplot, yline(0, lpattern(dash)) ///
     xtitle("US Census Region") ///
     title("Within-Hospital DRG 470 Shift Above/Below Trend After 2020")
 
+save cms_drg470_analysis_ready, replace
+	
 log close
