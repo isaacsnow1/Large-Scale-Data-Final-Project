@@ -176,9 +176,41 @@ save cms_drg470_analysis_ready_beforecollapse, replace
 use cms_drg470_analysis_ready_beforecollapse, clear
 collapse (sum) dschrgs=Tot_Dschrgs real_tot_pmt=real_tot_mdcr_pmt, by(state_abbr_clean year region_num)
 gen pmt_avg = real_tot_pmt / dschrgs
-save cms_drg470_analysis_collapsed
+save cms_drg470_analysis_collapsed, replace
 
 mixed pmt_avg c.year i.region_num c.year#i.region_num [pw=dschrgs] || state_abbr_clean:
 *Still some things to fix here, but it's getting there*
+
+* ==============================================================================
+* Extension Step 1: Hospital-Panel Interupted Time Series (shifts at 2018 and 2020)
+
+* use saved hospital-level dataset prior to the state-year collapse
+use cms_drg470_analysis_ready, clear
+
+* Encode string hospital CCN and state abbreviation
+encode Rndrng_Prvdr_CCN, gen(hosp_id)
+encode state_abbr_clean, gen(state_id)
+
+* Create centered year variable 
+gen year_c = .
+replace year_c = year - 2013 if year != .
+tab year year_c, m
+
+* Create binary policy interruption flag
+gen post2018 = .
+replace post2018 = 0 if year >= 2013 & year <= 2017
+replace post2018 = 1 if year >= 2018 & year <= 2023
+tab year post2018, m
+
+gen post2020 = .
+replace post2020 = 0 if year >= 2013 & year <= 2019
+replace post2020 = 1 if year >= 2020 & year <= 2023
+tab year post2020, m
+
+* Hospital fixed-effects ITS (discharge-weighted, state-clustered SEs)
+areg real_avg_mdcr_pmt year_c i.post2018 i.post2020 [aweight=Tot_Dschrgs], absorb(hosp_id) vce(cluster state_id)
+
+* Unweighted hospital fixed-effects ITS (average hospital vs. beneficiary)
+areg real_avg_mdcr_pmt year_c i.post2018 i.post2020, absorb(hosp_id) vce(cluster state_id)
 
 log close
