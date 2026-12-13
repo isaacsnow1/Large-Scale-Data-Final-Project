@@ -182,7 +182,7 @@ mixed pmt_avg c.year i.region_num c.year#i.region_num [pw=dschrgs] || state_abbr
 *Still some things to fix here, but it's getting there*
 
 * ==============================================================================
-* Extension Step 1: Hospital-Panel Interupted Time Series (shifts at 2018 and 2020)
+* Extension Part 1: Hospital-Panel Interupted Time Series (shifts at 2018 and 2020)
 
 * use saved hospital-level dataset prior to the state-year collapse
 use cms_drg470_analysis_ready, clear
@@ -210,7 +210,27 @@ tab year post2020, m
 * Hospital fixed-effects ITS (discharge-weighted, state-clustered SEs)
 areg real_avg_mdcr_pmt year_c i.post2018 i.post2020 [aweight=Tot_Dschrgs], absorb(hosp_id) vce(cluster state_id)
 
-* Unweighted hospital fixed-effects ITS (average hospital vs. beneficiary)
+* Unweighted hospital fixed-effects ITS
 areg real_avg_mdcr_pmt year_c i.post2018 i.post2020, absorb(hosp_id) vce(cluster state_id)
+
+* ==============================================================================
+* Extension Part 2: Regional Divergence
+
+* Set Midwest as reference region
+tab region_num
+
+* Hospital-FE ITS interacted with Census region (discharge-weighted, state-clustered)
+areg real_avg_mdcr_pmt year_c i.region_num i.post2018 i.post2020 ///
+    i.region_num#i.post2018 i.region_num#i.post2020 ///
+    [aweight=Tot_Dschrgs], absorb(hosp_id) vce(cluster state_id)
+
+* 2020 within-hospital shift for each region (post2018 was not significant)
+margins region_num, dydx(post2020) noestimcheck
+
+* Plot 2020 shift by region
+marginsplot, yline(0, lpattern(dash)) ///
+    ytitle("2020 Shift Relative to Trend ($/Discharge)") ///
+    xtitle("US Census Region") ///
+    title("Within-Hospital DRG 470 Shift Above/Below Trend After 2020")
 
 log close
