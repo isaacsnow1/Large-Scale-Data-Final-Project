@@ -1,18 +1,12 @@
 capture log close
 log using finalproject.log, replace
 
-
-capture log close
-clear
-
 * Verify working directory is the repository root
 capture confirm file "data/CPIAUCNS.csv"
 if _rc != 0 {
-    display as error "ERROR: Open this .do file directly from the project folder, or use File -> Change Working Directory to select the repo root."
+    display as error "Open this .do file directly from the project folder, or use File -> Change Working Directory to select the repo root."
     exit 601
 }
-
-log using "data/01_data_assembly.log", replace
 
 *Load in cpi data & clean, make all dollar amounts into 2023*
 import delimited "data/CPIAUCNS.csv", clear
@@ -141,7 +135,7 @@ save cms_drg470_analysis_ready, replace
 label var Tot_Dschrgs "Total Surgeries"
 label var real_tot_submtd_chrg "Total Charges"
 label var real_tot_mdcr_pmt "Total Medicare Payments"
-label var real_avg_submtd_chrg "Average Change per procedure"
+label var real_avg_submtd_chrg "Average Charge per procedure"
 label var real_avg_mdcr_pmt "Average Medicare reimbursement per procedure"
 
 
@@ -204,7 +198,7 @@ marginsplot, noci ///
     subtitle("Observed discharge-weighted means, 2013–2023")
 
 * ==============================================================================
-* Extension Part 1: Hospital-Panel Interupted Time Series (shifts at 2018 and 2020)
+* Extension Part 1: Hospital-Panel Interrupted Time Series (shifts at 2018 and 2020)
 
 * use saved hospital-level dataset prior to the state-year collapse
 use cms_drg470_analysis_ready, clear
@@ -262,6 +256,6 @@ marginsplot, yline(0, lpattern(dash)) ///
     xtitle("US Census Region") ///
     title("Within-Hospital DRG 470 Shift Above/Below Trend After 2020")
 
-save cms_drg470_analysis_ready, replace
+save cms_drg470_its_ready, replace
 	
 log close
