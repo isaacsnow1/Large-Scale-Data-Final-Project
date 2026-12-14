@@ -259,3 +259,6 @@ marginsplot, yline(0, lpattern(dash)) ///
 save cms_drg470_its_ready, replace
 	
 log close
+
+
+*AI disclosure: Gemini was used to explain the syntax for areg and additional margins arguments. It was also used to review the code for bugs and apply a relative working directory.
