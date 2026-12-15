@@ -140,7 +140,7 @@ label var real_avg_mdcr_pmt "Average Medicare reimbursement per procedure"
 
 
 *Summary table 1*
-tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt real_avg_submtd_chrg real_avg_mdcr_pmt, by(year) stat(sum mean sd) format(%15.2fc)
+*tabstat Tot_Dschrgs real_tot_submtd_chrg real_tot_mdcr_pmt real_avg_submtd_chrg real_avg_mdcr_pmt, by(year) stat(sum mean sd) format(%15.2fc)*
 *This is pretty accurate - there are some slight differences, I wonder if they excluded some rows or something*
 
 *Re-read the data preparation section, realized they used a weighted mean with the total discharges*
@@ -187,7 +187,7 @@ margins region_num, dydx(year)
 *Replicating figure 3*
 use cms_drg470_analysis_collapsed, clear
 
-*Need a regular regression to just get the observed trend*
+*Need a regression where year is not continuous to get the observed trend*
 regress pmt_avg i.region_num##i.year [aw=dschrgs]
 margins year#region_num
 
